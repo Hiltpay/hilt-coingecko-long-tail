@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A Hilt checkout demo for paying with Solana tokens and settling directly in USDC.">
+  <meta property="og:title" content="Hilt Direct Checkout | CoinGecko Long Tail">
+  <meta property="og:description" content="Spend a supported Solana token. Settle in USDC.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Hilt Direct Checkout | Long Tail">
+  <meta name="twitter:description" content="Try live CoinGecko quotes and see how a Solana token payment settles in USDC.">
+  <!-- SHARE_METADATA -->
+  <title>Hilt Direct Checkout</title>
+  <link rel="icon" href="hilt-icon-48.png" sizes="48x48" type="image/png">
+  <link rel="icon" href="android-chrome-192x192.png" sizes="192x192" type="image/png">
+  <link rel="shortcut icon" href="hilt-icon-48.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="1566x1567">
+  <link rel="stylesheet" href="checkout.css">
+  <script src="checkout.js" type="module"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="wordmark" href="./" aria-label="Hilt Direct Checkout home">
+        <img class="wordmark-logo" src="Logo.png" alt="Hilt" width="50" height="36">
+        <span class="wordmark-separator" aria-hidden="true"></span><span class="wordmark-label">Direct Checkout</span>
+      </a>
+      <span class="network"><span aria-hidden="true" class="solana-mark"><i></i><i></i><i></i></span> Solana</span>
+    </div>
+  </header>
+  <main class="checkout">
+    <section class="order" aria-labelledby="product-name">
+      <div>
+        <p class="collection">Solana Community Merch</p>
+        <h1 id="product-name">Community<br>Cap</h1>
+        <p class="order-price"><span id="price">25.00</span><span>USDC</span></p>
+      </div>
+      <div class="product-display" aria-hidden="true"><div class="cap"><div class="cap-crown"><img class="cap-mark" src="Logo.png" alt=""></div><div class="cap-brim"></div></div></div>
+      <div class="settlement"><span class="settlement-icon" aria-hidden="true">↘</span><div><strong>The merchant receives USDC</strong><span>Directly to their Solana wallet.</span></div></div>
+    </section>
+    <section class="payment" aria-labelledby="pay-title">
+      <div class="payment-top"><span id="mode-label" class="mode">Practice mode</span><button id="switch-mode" class="link-button" type="button" hidden></button></div>
+      <div id="form-panel">
+        <h2 id="pay-title">Choose a token</h2>
+        <p id="panel-description" class="introduce">Try the checkout with sample data. No wallet or funds required.</p>
+        <div id="wallet-panel" class="wallet" hidden><span id="wallet-label">Your Solana wallet</span><button id="wallet-connect" class="link-button" type="button">Connect wallet</button></div>
+        <div id="wallet-options" class="wallet-options" aria-label="Available Solana wallets" hidden></div>
+        <label id="asset-search-panel" class="asset-search" hidden>Find a token<input id="asset-search" type="search" autocomplete="off" placeholder="Name, symbol or mint"></label>
+        <div id="tokens" class="tokens" role="radiogroup" aria-label="Payment token"></div>
+        <div id="review" class="review" hidden>
+          <dl id="breakdown"></dl>
+          <p id="quote-note" class="quote-note"></p>
+          <button id="change-token" class="link-button" type="button" hidden>Change token</button>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+        <button id="action" class="main-button" type="button" disabled>Review payment <span aria-hidden="true">→</span></button>
+        <p id="data-credit" class="attribution">Sample market data</p>
+      </div>
+      <section id="receipt-panel" class="receipt" hidden aria-labelledby="receipt-title">
+        <span class="receipt-icon" aria-hidden="true">✓</span>
+        <h2 id="receipt-title">Practice payment complete</h2>
+        <p id="receipt-description" class="introduce"></p>
+        <dl id="receipt-details"></dl>
+        <a id="explorer" class="explorer" target="_blank" rel="noopener noreferrer" hidden>View on Solana Explorer ↗</a>
+        <button id="reset" class="main-button" type="button">Back to checkout <span aria-hidden="true">→</span></button>
+      </section>
+    </section>
+  </main>
+  <footer><a href="https://docs.hilt.so/direct-checkout/overview" target="_blank" rel="noopener noreferrer">About Hilt Direct Checkout ↗</a></footer>
+</body>
+</html>
