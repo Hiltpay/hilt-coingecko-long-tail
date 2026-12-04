@@ -3,14 +3,15 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { Connection, PublicKey } from '@solana/web3.js';
 import { formatRaw, product as catalogProduct, tokens, USDC } from './catalog.mjs';
-import { createMarketSource, initialInput, marketReason, samples } from './market.mjs';
+import { createMarketSource, initialInput, loadWalletPrices, marketReason, samples } from './market.mjs';
 import { buildPayment, CheckoutError, confirmPayment, parseBuyer, readSignedPayment, settledNativeInput } from './solana.mjs';
-import { createInventorySource } from './inventory.mjs';
+import { addWalletValueEstimates, createInventorySource } from './inventory.mjs';
 
 const coinGeckoKey = process.env.COINGECKO_API_KEY?.trim();
 const jupiterKey = process.env.JUPITER_API_KEY?.trim();
 const merchant = process.env.MERCHANT_WALLET ? new PublicKey(process.env.MERCHANT_WALLET.trim()) : null;
 const enabled = process.env.ENABLE_LIVE_PAYMENTS === 'true';
+const walletEstimates = process.env.ENABLE_WALLET_MARKET_DATA === 'true';
 if (enabled && (!coinGeckoKey || !merchant)) {
   throw new Error('Live payments require COINGECKO_API_KEY and MERCHANT_WALLET.');
 }
@@ -233,7 +234,10 @@ const server = createServer(async (req, res) => {
     if (req.method === 'POST' && path === '/api/assets') {
       if (!enabled) throw new CheckoutError('Live payments are disabled on this instance.', 422);
       const { wallet } = await requestData(req);
-      return send(res, 200, { assets: await loadAssets(parseBuyer(wallet)) });
+      const buyer = parseBuyer(wallet);
+      if (!walletEstimates) return send(res, 200, { assets: await loadAssets(buyer) });
+      const [owned, prices] = await Promise.all([loadAssets(buyer), loadWalletPrices(coinGeckoKey, buyer)]);
+      return send(res, 200, { assets: addWalletValueEstimates(owned, prices) });
     }
     if (req.method === 'POST' && path === '/api/quote') return send(res, 200, await prepare(await requestData(req)));
     if (req.method === 'POST' && path === '/api/pay') return send(res, 200, await submit(await requestData(req)));

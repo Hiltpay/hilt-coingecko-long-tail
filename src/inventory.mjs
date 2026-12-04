@@ -1,6 +1,6 @@
 import { PublicKey } from '@solana/web3.js';
 import { getAssociatedTokenAddressSync, getTokenMetadata, TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from '@solana/spl-token';
-import { tokens, WRAPPED_SOL, USDC } from './catalog.mjs';
+import { formatRaw, tokens, WRAPPED_SOL, USDC } from './catalog.mjs';
 import { loadTokenLabels } from './market.mjs';
 
 const names = new Map(tokens.map(({ mint, name, symbol }) => [mint, { name, symbol }]));
@@ -36,6 +36,15 @@ export function inventoryFromAccounts(buyer, nativeBalance, groups) {
     }
   }
   return assets;
+}
+
+export function addWalletValueEstimates(assets, referencePrices) {
+  return assets.map((asset) => {
+    const price = referencePrices.get(asset.id);
+    if (!price || asset.unavailable) return asset;
+    const estimatedWalletUsd = Number(formatRaw(asset.balance, asset.decimals)) * price;
+    return Number.isFinite(estimatedWalletUsd) ? { ...asset, estimatedWalletUsd } : asset;
+  });
 }
 
 export function createInventorySource(connection, coinGeckoKey) {

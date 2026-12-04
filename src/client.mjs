@@ -8,6 +8,7 @@ const modeSwitch = $('switch-mode');
 const tokenRows = $('tokens');
 const display = new Intl.NumberFormat('en-US');
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+const estimatedDollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const prices = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumSignificantDigits: 4 });
 const tokenIcons = { BONK: 'B', WIF: 'W', USDC: '$' };
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -83,6 +84,15 @@ function renderTokens() {
   const filter = $('asset-search').value.trim().toLowerCase();
   const items = practice ? info.tokens : walletAssets.filter(({ name, mint, symbol }) =>
     !filter || [name, mint, symbol].some((value) => value.toLowerCase().includes(filter)));
+  const orderUsd = Number(info.product.priceRaw) / 1e6;
+  if (!practice && walletAssets.some(({ estimatedWalletUsd }) => estimatedWalletUsd != null)) {
+    const rank = ({ estimatedWalletUsd, unavailable }) => {
+      if (unavailable) return 3;
+      if (estimatedWalletUsd == null) return 1;
+      return estimatedWalletUsd >= orderUsd ? 0 : 2;
+    };
+    items.sort((left, right) => rank(left) - rank(right));
+  }
   $('asset-search-panel').hidden = practice || !wallet || walletAssets.length < 2;
   $('asset-search').disabled = busy || Boolean(liveReference);
   tokenRows.classList.toggle('wallet-assets', !practice);
@@ -102,6 +112,11 @@ function renderTokens() {
     }
     copy.append(node('strong', `${item.name} · ${item.symbol}`), node('small', description));
     if (!practice && item.unavailable) copy.append(node('small', item.unavailable));
+    if (!practice && item.estimatedWalletUsd != null) {
+      const value = item.estimatedWalletUsd < 0.01 ? 'less than $0.01' : estimatedDollars.format(item.estimatedWalletUsd);
+      const coverage = item.estimatedWalletUsd < orderUsd ? ' · below order price' : '';
+      copy.append(node('small', `Est. ${value} at CoinGecko price${coverage}`));
+    }
     const option = node('input');
     option.type = 'radio';
     option.name = 'token';

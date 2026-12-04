@@ -132,6 +132,29 @@ export function createMarketSource(key, fetcher = fetch) {
   };
 }
 
+export async function loadWalletPrices(key, buyer, fetcher = fetch) {
+  const prices = new Map();
+  if (!key) return prices;
+  const address = String(buyer);
+  try {
+    const response = await fetcher(`${BASE}/onchain/wallets/${encodeURIComponent(address)}/balances?networks=solana&per_page=100`, {
+      headers: { 'x-cg-pro-api-key': key, Accept: 'application/json' }, signal: AbortSignal.timeout(2_500),
+    });
+    if (!response.ok) return prices;
+    const { data } = await response.json();
+    const wallet = data?.attributes;
+    if (wallet?.wallet_address !== address || !Array.isArray(wallet.balances)) return prices;
+    for (const row of wallet.balances) {
+      if (row?.network !== 'solana' || typeof row.price_usd !== 'string') continue;
+      const price = Number(row.price_usd);
+      if (price <= 0 || !Number.isFinite(price)) continue;
+      if (row.token_type === 'native') prices.set('native-sol', price);
+      if (row.token_type === 'spl' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(row.address ?? '')) prices.set(row.address, price);
+    }
+  } catch { /* Wallet estimates are optional to checkout. */ }
+  return prices;
+}
+
 export async function loadTokenLabels(key, mints) {
   if (!key || !mints.length) return new Map();
   const groups = [];

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { Keypair, PublicKey, SystemProgram, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
 import { calculateFee, getAssociatedTokenAddressSync, TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import { formatRaw, tokens, USDC, WRAPPED_SOL } from '../src/catalog.mjs';
-import { inventoryFromAccounts } from '../src/inventory.mjs';
-import { createMarketSource, marketReason, routeFits } from '../src/market.mjs';
+import { addWalletValueEstimates, inventoryFromAccounts } from '../src/inventory.mjs';
+import { createMarketSource, loadWalletPrices, marketReason, routeFits } from '../src/market.mjs';
 import { confirmPayment, grossInputForNet, readSignedPayment, settledNativeInput, simulationFailure } from '../src/solana.mjs';
 
 test('taxed input covers the net amount with Token-2022 rounding and the mint cap', () => {
@@ -89,6 +89,26 @@ test('wallet inventory shows owned positive balances by mint outside the demo ca
   assert.equal(result[1].balance, '10203040');
   assert.equal(result[1].unavailable, null);
   assert.match(result[2].unavailable, /frozen/);
+});
+
+test('wallet prices estimate only RPC-spendable balances and never substitute indexed holdings', async () => {
+  const buyer = Keypair.generate().publicKey.toBase58();
+  const frozen = tokens[0].mint;
+  const row = (address, price_usd, fields = {}) => ({ network: 'solana', token_type: 'spl', address, price_usd,
+    balance_raw: '999999999999', ...fields });
+  const results = [row(USDC, '1'), row(WRAPPED_SOL, '80', { token_type: 'native' }), row(WRAPPED_SOL, '79'),
+    row(frozen, '0.001'), row(USDC, '20', { network: 'base' })];
+  const prices = await loadWalletPrices('fixture', buyer, async (url) => {
+    assert.equal(new URL(url).searchParams.get('networks'), 'solana');
+    return { ok: true, json: async () => ({ data: { attributes: { wallet_address: buyer, balances: results } } }) };
+  });
+  const assets = [{ id: USDC, decimals: 6, balance: '500000' }, { id: 'native-sol', decimals: 9, balance: '1000000000' },
+    { id: WRAPPED_SOL, decimals: 9, balance: '1000000000' }, { id: frozen, decimals: 5, balance: '10000000', unavailable: 'Frozen' }];
+  const estimates = addWalletValueEstimates(assets, prices);
+  assert.deepEqual(estimates.map(({ estimatedWalletUsd }) => estimatedWalletUsd), [0.5, 80, 79, undefined]);
+  assert.deepEqual(estimates.map(({ balance }) => balance), assets.map(({ balance }) => balance));
+  const unavailable = await loadWalletPrices('fixture', buyer, async () => { throw new Error('unavailable'); });
+  assert.deepEqual(addWalletValueEstimates(assets, unavailable), assets);
 });
 
 test('an arbitrary wallet mint gets its own CoinGecko data instead of catalog data', async () => {
